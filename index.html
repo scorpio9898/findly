@@ -79,6 +79,15 @@ dialog::backdrop{background:rgba(0,10,30,.45);backdrop-filter:blur(6px)}
 .n{border-bottom:1px solid rgba(255,255,255,.14);padding:10px 0}.n:last-child{border:0}.n small{color:var(--mute)}
 @media(max-width:760px){body{overflow:auto}.app{grid-template-columns:1fr;height:auto;margin:0;border-radius:0}.cats{display:none}.row{grid-template-columns:1fr}.item{grid-template-columns:90px 1fr}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+.cc{all:unset;box-sizing:border-box;cursor:pointer;border-radius:var(--r);padding:18px;display:grid;gap:4px;background:linear-gradient(150deg,rgba(255,255,255,.18),rgba(255,255,255,.06));border:1px solid var(--edge);box-shadow:var(--shine),0 10px 30px rgba(0,10,40,.25);transition:transform .2s}
+.cc:hover{transform:translateY(-3px)}.cc:focus-visible{outline:2px solid #7cc0ff}
+.cc .ic{font-size:34px;line-height:1.1}.cc b{font-size:16px;margin-top:6px}.cc small{color:var(--mute)}
+.cats .e{margin-right:8px}
+#wel{width:min(520px,92vw);text-align:center}
+#wel .logo{margin:0 auto 14px;width:56px;height:56px;font-size:18px;border-radius:16px}
+#wel h2{margin:0 0 10px;font-size:26px;letter-spacing:-.02em}#wel p{color:#dbe5f7;margin:0 0 20px}
+#wel .actions{justify-content:center;flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -91,6 +100,7 @@ dialog::backdrop{background:rgba(0,10,30,.45);backdrop-filter:blur(6px)}
       <button data-tab="lost">1. Report lost item</button>
       <button data-tab="found">2. Report found item</button>
       <button data-tab="feed">3. Reported items feed</button>
+      <button data-tab="cats">4. Browse categories</button>
     </div>
     <div class="sec">Browse by category</div>
     <div class="cats" id="cats"></div>
@@ -103,10 +113,16 @@ dialog::backdrop{background:rgba(0,10,30,.45);backdrop-filter:blur(6px)}
         <div class="glass card" id="panel" hidden></div>
       </div>
     </div>
+    <div class="glass card" id="off" hidden style="margin-bottom:16px;border-color:#ff9b94"><b>Backend not connected.</b> In the project folder run <code>npm start</code>, then open <b>http://localhost:3000</b>. Categories are shown, but reports can't be saved until the server is running.</div>
     <section id="view"></section>
   </main>
 </div>
 <div id="toasts" aria-live="assertive"></div>
+<dialog id="wel"><div class="logo">L&F</div>
+  <h2>Welcome to Lost & Found Hub</h2>
+  <p>Losing something on campus is stressful, and finding someone else's belongings can leave you unsure what to do. This hub connects the two. Report what you've lost, post what you've found, or browse by category. When a peer finds your item, you'll get an instant pop-up with their contact details so you can get it back quickly.</p>
+  <div class="actions"><button class="btn" id="w1">I lost something</button><button class="btn ghost" id="w2">I found something</button><button class="btn ghost" id="w3">Browse items</button></div>
+</dialog>
 <dialog id="dlg"><form method="dialog" id="dform" style="margin:0">
   <h2 id="dt" style="margin:0 0 4px"></h2><p class="sub" id="dp"></p>
   <label for="dc">Your contact details</label><input id="dc" placeholder="Email, phone or Apple ID">
@@ -119,27 +135,33 @@ dialog::backdrop{background:rgba(0,10,30,.45);backdrop-filter:blur(6px)}
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const userId = localStorage.uid || (localStorage.uid = crypto.randomUUID());
-const api = (u, o = {}) => fetch(u, { headers: { 'Content-Type': 'application/json' }, ...o, body: o.body && JSON.stringify(o.body) })
-  .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Something went wrong'); return j; });
+let BASE = '', ONLINE = true;
+const DEFCATS = ['ID Cards','Books and Notebooks','Mobile Phones','Wallets','Earphones','Water Bottles','Keys','Watches','Others'];
+const api = (u, o = {}) => fetch(BASE + u, { headers: { 'Content-Type': 'application/json' }, ...o, body: o.body && JSON.stringify(o.body) })
+  .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || `Server error ${r.status}. Open the site at http://localhost:3000 after running "npm start".`); return j; })
+  .catch(e => { throw new Error(e instanceof TypeError ? 'Cannot reach the server. Run "npm start" in the project folder, then open http://localhost:3000.' : e.message); });
+window.addEventListener('unhandledrejection', e => toast({ title: 'Something went wrong', message: e.reason?.message || 'Unknown error' }));
 
 let CATS = [], mine = new Set(), feedCat = '', tab = 'feed';
 const TABS = {
   lost: ['Report a lost item', "Tell us what you lost. You'll get a pop-up the moment someone finds it."],
   found: ['Report a found item', 'Found something? Post it so the owner can reach you.'],
-  feed: ['Reported items feed', 'Search by item name, category or location.']
+  feed: ['Reported items feed', 'Search by item name, category or location.'],
+  cats: ['Browse categories', 'Pick a category to see what has been lost or found.']
 };
+const ICON = {'ID Cards':'🪪','Books and Notebooks':'📚','Mobile Phones':'📱','Wallets':'👛','Earphones':'🎧','Water Bottles':'🍶','Keys':'🔑','Watches':'⌚','Others':'✨'};
 
 function go(t) {
   tab = t; location.hash = t;
   document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
   $('#title').textContent = TABS[t][0]; $('#sub').textContent = TABS[t][1];
-  t === 'feed' ? renderFeed() : renderForm(t);
+  t === 'feed' ? renderFeed() : t === 'cats' ? renderCategories() : renderForm(t);
 }
 document.querySelectorAll('.nav button').forEach(b => b.onclick = () => go(b.dataset.tab));
 
 function renderCats() {
   $('#cats').innerHTML = ['All categories', ...CATS].map((c, i) =>
-    `<button data-c="${i ? esc(c) : ''}" class="${(i ? c : '') === feedCat ? 'on' : ''}">${esc(c)}</button>`).join('');
+    `<button data-c="${i ? esc(c) : ''}" class="${(i ? c : '') === feedCat ? 'on' : ''}"><span><span class="e">${ICON[c] || '🗂️'}</span>${esc(c)}</span></button>`).join('');
   document.querySelectorAll('#cats button').forEach(b => b.onclick = () => { feedCat = b.dataset.c; renderCats(); go('feed'); });
 }
 
@@ -169,6 +191,15 @@ function renderForm(type) {
       go('feed');
     } catch (x) { $('#err').textContent = x.message; }
   };
+}
+
+async function renderCategories() {
+  $('#view').innerHTML = '<div class="cgrid" id="cg"></div>';
+  const items = await api('/api/items?status=open'), n = {};
+  items.forEach(i => (n[i.category] ??= { lost: 0, found: 0 })[i.type]++);
+  $('#cg').innerHTML = CATS.map(c => { const k = n[c] || { lost: 0, found: 0 };
+    return `<button class="cc" data-c="${esc(c)}"><span class="ic">${ICON[c] || '🗂️'}</span><b>${esc(c)}</b><small>${k.lost} lost · ${k.found} found</small></button>`; }).join('');
+  document.querySelectorAll('.cc').forEach(b => b.onclick = () => { feedCat = b.dataset.c; renderCats(); go('feed'); });
 }
 
 async function renderFeed() {
@@ -225,10 +256,18 @@ $('#bell').onclick = async () => {
 };
 
 (async () => {
-  CATS = await api('/api/categories'); renderCats();
-  notes = await api('/api/notifications?userId=' + userId); paintBell();
-  new EventSource('/api/events?userId=' + userId).onmessage = e => { const n = JSON.parse(e.data); notes.unshift(n); paintBell(); toast(n); };
-  go(['lost', 'found', 'feed'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'lost');
+  try { CATS = await api('/api/categories'); }
+  catch { BASE = 'http://localhost:3000'; try { CATS = await api('/api/categories'); } catch { BASE = ''; ONLINE = false; CATS = DEFCATS; $('#off').hidden = false; } }
+  renderCats();
+  if (ONLINE) {
+    notes = await api('/api/notifications?userId=' + userId); paintBell();
+    new EventSource(BASE + '/api/events?userId=' + userId).onmessage = e => { const n = JSON.parse(e.data); notes.unshift(n); paintBell(); toast(n); };
+  }
+  go(['lost', 'found', 'feed', 'cats'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'lost');
+  $('#w1').onclick = () => { $('#wel').close(); go('lost'); };
+  $('#w2').onclick = () => { $('#wel').close(); go('found'); };
+  $('#w3').onclick = () => { $('#wel').close(); feedCat = ''; renderCats(); go('feed'); };
+  $('#wel').showModal();
 })();
 </script>
 </body>

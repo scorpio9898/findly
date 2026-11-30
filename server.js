@@ -14,8 +14,14 @@ const save = () => fs.writeFileSync(DB_FILE, JSON.stringify(db));
 const uid = () => crypto.randomUUID();
 
 const app = express();
+app.use((req, res, next) => { // CORS so the page also works when opened from another port (e.g. Live Server)
+  res.set({ 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Allow-Methods': 'GET,POST,PATCH,OPTIONS' });
+  req.method === 'OPTIONS' ? res.sendStatus(204) : next();
+});
 app.use(express.json({ limit: '8mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
+// also works if index.html sits next to server.js instead of inside /public
+app.get('/', (req, res, next) => { const f = path.join(__dirname, 'index.html'); fs.existsSync(f) ? res.sendFile(f) : next(); });
 
 // ---- live notifications (SSE) ----
 const clients = new Map(); // userId -> Set(res)
