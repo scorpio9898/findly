@@ -1,0 +1,8 @@
+{
+  "name": "lost-found-hub",
+  "version": "1.0.0",
+  "description": "Campus lost & found with live match notifications",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "dependencies": { "express": "^4.19.2" }
+}

@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lost & Found Hub</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b0e14;--panel:#121722;--panel2:#171e2c;--line:#252e40;--text:#e8ecf4;--mute:#8793a8;--blue:#2d8cff;--lost:#ff8a4c;--found:#34d399;--r:14px}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 Manrope,system-ui,sans-serif;background:radial-gradient(900px 500px at 10% -10%,#14305a55,transparent),var(--bg);color:var(--text);min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.app{display:grid;grid-template-columns:270px 1fr;min-height:100vh}
+aside{background:var(--panel);border-right:1px solid var(--line);padding:22px 16px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh;overflow:auto}
+.brand{display:flex;gap:10px;align-items:center;margin-bottom:14px}
+.logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#2d8cff,#1a4fd0);display:grid;place-items:center;font-weight:800}
+.brand b{font-size:17px}.brand small{display:block;color:var(--mute);font-size:12px}
+.nav button,.cats button{width:100%;text-align:left;background:none;border:1px solid transparent;border-radius:10px;padding:9px 12px;cursor:pointer;color:var(--mute);display:flex;justify-content:space-between;align-items:center}
+.nav button{font-weight:600;color:var(--text)}
+.nav button.on{background:linear-gradient(90deg,#2d8cff33,#2d8cff0d);border-color:#2d8cff66}
+.cats button:hover,.nav button:hover{background:var(--panel2)}
+.cats button.on{color:var(--text);border-color:var(--line);background:var(--panel2)}
+.sec{margin:16px 12px 4px;color:var(--mute);font-size:13px;font-weight:600}
+main{padding:28px clamp(16px,4vw,48px);max-width:980px;width:100%}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:20px}
+h1{margin:0;font-size:30px;letter-spacing:-.02em;font-weight:800}
+.sub{color:var(--mute);margin:4px 0 0}
+.bell{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 14px;cursor:pointer;font-weight:600}
+.bell i{position:absolute;top:-6px;right:-6px;background:var(--lost);color:#111;border-radius:99px;font-style:normal;font-size:11px;font-weight:800;padding:1px 6px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:22px}
+label{display:block;font-weight:600;font-size:13px;margin:14px 0 6px}
+input,select,textarea{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:11px 12px}
+textarea{min-height:96px;resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.btn{background:var(--blue);border:0;border-radius:999px;padding:11px 24px;font-weight:700;color:#fff;cursor:pointer;box-shadow:0 6px 22px #2d8cff55}
+.btn.ghost{background:var(--panel2);box-shadow:none;border:1px solid var(--line)}
+.btn.sm{padding:6px 14px;font-size:13px;box-shadow:none}
+.actions{display:flex;gap:10px;margin-top:20px}
+.err{color:#ff7a7a;font-size:13px;margin-top:10px;min-height:18px}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.tools input{flex:1;min-width:200px}.tools select{width:auto}
+.item{display:grid;grid-template-columns:130px 1fr;gap:0;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-bottom:12px}
+.item .ph{background:var(--panel2);display:grid;place-items:center;color:var(--mute);font-size:12px}
+.item .ph img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in}
+.item .bd{padding:14px 18px}
+.item h3{margin:0;font-size:18px}
+.tag{font-size:12px;font-weight:700;border-radius:99px;padding:2px 10px;margin-left:8px;vertical-align:middle}
+.tag.lost{background:#ff8a4c26;color:var(--lost)}.tag.found{background:#34d39922;color:var(--found)}.tag.done{background:#ffffff14;color:var(--mute)}
+.meta{display:flex;gap:16px;flex-wrap:wrap;color:var(--mute);font-size:13px;margin:6px 0 10px}
+.empty{text-align:center;color:var(--mute);padding:40px 10px}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:var(--r);padding:24px;width:min(440px,92vw)}
+dialog::backdrop{background:#000a}
+#toasts{position:fixed;top:16px;right:16px;display:grid;gap:10px;z-index:50;width:min(360px,92vw)}
+.toast{background:var(--panel2);border:1px solid var(--found);border-radius:var(--r);padding:16px;box-shadow:0 14px 40px #000a;animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
+.toast.match{border-color:var(--blue)}.toast.claim{border-color:var(--lost)}
+.toast b{display:block;font-size:16px}.toast .c{background:#0006;border-radius:8px;padding:8px 10px;margin:10px 0;font-weight:600;word-break:break-all}
+@keyframes pop{from{transform:translateY(-14px) scale(.96);opacity:0}}
+#panel{position:absolute;right:0;top:48px;width:min(380px,90vw);z-index:20;max-height:70vh;overflow:auto;text-align:left}
+.n{border-bottom:1px solid var(--line);padding:10px 0}.n:last-child{border:0}.n small{color:var(--mute)}
+@media(max-width:760px){.app{grid-template-columns:1fr}aside{position:static;height:auto}.cats{display:none}.row{grid-template-columns:1fr}.item{grid-template-columns:90px 1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="brand"><div class="logo">L&F</div><div><b>Lost & Found Hub</b><small>Campus intake & recovery desk</small></div></div>
+    <div class="nav">
+      <button data-tab="lost">1. Report lost item</button>
+      <button data-tab="found">2. Report found item</button>
+      <button data-tab="feed">3. Reported items feed</button>
+    </div>
+    <div class="sec">Browse by category</div>
+    <div class="cats" id="cats"></div>
+  </aside>
+  <main>
+    <div class="top">
+      <div><h1 id="title"></h1><p class="sub" id="sub"></p></div>
+      <div style="position:relative">
+        <button class="bell" id="bell">Notifications <i id="count" hidden>0</i></button>
+        <div class="card" id="panel" hidden></div>
+      </div>
+    </div>
+    <section id="view"></section>
+  </main>
+</div>
+<div id="toasts" aria-live="assertive"></div>
+<dialog id="dlg"><form method="dialog" id="dform" style="margin:0">
+  <h2 id="dt" style="margin:0 0 4px"></h2><p class="sub" id="dp"></p>
+  <label for="dc">Your contact details</label><input id="dc" placeholder="Email, phone or Apple ID">
+  <label for="dm">Message (optional)</label><textarea id="dm" style="min-height:70px" placeholder="Where can they pick it up?"></textarea>
+  <div class="err" id="de"></div>
+  <div class="actions"><button class="btn" id="dgo" type="button">Send</button><button class="btn ghost" value="x">Cancel</button></div>
+</form></dialog>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const userId = localStorage.uid || (localStorage.uid = crypto.randomUUID());
+const api = (u, o = {}) => fetch(u, { headers: { 'Content-Type': 'application/json' }, ...o, body: o.body && JSON.stringify(o.body) })
+  .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Something went wrong'); return j; });
+
+let CATS = [], mine = new Set(), feedCat = '', tab = 'feed';
+const TABS = {
+  lost: ['Report a lost item', "Tell us what you lost. You'll get a pop-up the moment someone finds it."],
+  found: ['Report a found item', 'Found something? Post it so the owner can reach you.'],
+  feed: ['Reported items feed', 'Search by item name, category or location.']
+};
+
+function go(t) {
+  tab = t; location.hash = t;
+  document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  $('#title').textContent = TABS[t][0]; $('#sub').textContent = TABS[t][1];
+  t === 'feed' ? renderFeed() : renderForm(t);
+}
+document.querySelectorAll('.nav button').forEach(b => b.onclick = () => go(b.dataset.tab));
+
+function renderCats() {
+  $('#cats').innerHTML = ['All categories', ...CATS].map((c, i) =>
+    `<button data-c="${i ? esc(c) : ''}" class="${(i ? c : '') === feedCat ? 'on' : ''}">${esc(c)}</button>`).join('');
+  document.querySelectorAll('#cats button').forEach(b => b.onclick = () => { feedCat = b.dataset.c; renderCats(); go('feed'); });
+}
+
+function renderForm(type) {
+  const f = type === 'found';
+  $('#view').innerHTML = `<div class="card"><form id="f">
+    <label>Category</label><select name="category">${CATS.map(c => `<option>${esc(c)}</option>`).join('')}</select>
+    <label>Item name</label><input name="name" required placeholder="${f ? 'e.g. Blue backpack' : 'e.g. Leather wallet, AirPods Max'}">
+    <label>Description</label><textarea name="description" required placeholder="Colour, brand, marks, stickers, contents…"></textarea>
+    <div class="row"><div><label>Date ${f ? 'found' : 'lost'}</label><input type="date" name="date" required max="${new Date().toISOString().slice(0, 10)}"></div>
+    <div><label>Location ${f ? 'found' : 'lost (optional)'}</label><input name="location" ${f ? 'required' : ''} placeholder="e.g. Library 2F"></div></div>
+    <label>Contact details ${f ? '' : '(optional)'}</label><input name="contact" ${f ? 'required' : ''} placeholder="Email, phone or Apple ID">
+    <label>Item image (optional, max 5 MB)</label><input type="file" name="image" accept="image/jpeg,image/png,image/gif,image/heic">
+    <div class="err" id="err"></div>
+    <div class="actions"><button class="btn">${f ? 'Post found item' : 'Report lost item'}</button><button type="reset" class="btn ghost">Clear</button></div>
+  </form></div>`;
+  $('#f').onsubmit = async e => {
+    e.preventDefault(); const fd = new FormData(e.target), body = Object.fromEntries(fd); body.type = type; body.userId = userId;
+    const file = fd.get('image'); delete body.image;
+    try {
+      if (file && file.size) {
+        if (file.size > 5e6) throw new Error('Image is larger than 5 MB.');
+        body.image = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(file); });
+      }
+      const it = await api('/api/items', { method: 'POST', body }); mine.add(it.id);
+      toast({ kind: 'found', title: 'Report submitted', message: type === 'lost' ? "We'll alert you here as soon as someone finds it." : 'Thanks! The owner will be notified if they have reported it.' });
+      go('feed');
+    } catch (x) { $('#err').textContent = x.message; }
+  };
+}
+
+async function renderFeed() {
+  $('#view').innerHTML = `<div class="tools"><input id="q" placeholder="Search by item name, category or location…">
+    <select id="ty"><option value="">Lost & found</option><option value="lost">Lost only</option><option value="found">Found only</option></select></div><div id="list"></div>`;
+  const load = async () => {
+    const p = new URLSearchParams({ q: $('#q').value, type: $('#ty').value, category: feedCat });
+    [...p].forEach(([k, v]) => !v && p.delete(k));
+    const items = await api('/api/items?' + p);
+    $('#list').innerHTML = items.length ? items.map(card).join('') : '<div class="empty">Nothing here yet. Report an item to get started.</div>';
+    $('#list').querySelectorAll('[data-r]').forEach(b => b.onclick = () => respond(b.dataset.r, b.dataset.t, b.dataset.n));
+    $('#list').querySelectorAll('[data-d]').forEach(b => b.onclick = async () => { try { await api(`/api/items/${b.dataset.d}/resolve`, { method: 'PATCH', body: { userId } }); load(); } catch (x) { toast({ title: 'Error', message: x.message }); } });
+    $('#list').querySelectorAll('img').forEach(i => i.onclick = () => window.open().document.write(`<img src="${i.src}" style="max-width:100%">`));
+  };
+  let t; $('#q').oninput = () => { clearTimeout(t); t = setTimeout(load, 250); }; $('#ty').onchange = load;
+  mine = new Set((await api('/api/mine?userId=' + userId)).map(i => i.id));
+  load();
+}
+const card = i => `<article class="item"><div class="ph">${i.image ? `<img src="${i.image}" alt="${esc(i.name)}">` : 'No photo'}</div><div class="bd">
+  <h3>${esc(i.name)}<span class="tag ${i.status === 'resolved' ? 'done' : i.type}">${i.status === 'resolved' ? 'Resolved' : i.type === 'lost' ? 'Lost' : 'Found'}</span></h3>
+  <div class="meta"><span>${esc(i.category)}</span>${i.location ? `<span>${esc(i.location)}</span>` : ''}<span>${esc(i.date)}</span></div>
+  <p style="margin:0 0 10px">${esc(i.description)}</p>
+  ${i.status !== 'open' ? '' : mine.has(i.id) ? `<button class="btn sm ghost" data-d="${i.id}">Mark as resolved</button>`
+    : `<button class="btn sm" data-r="${i.id}" data-t="${i.type}" data-n="${esc(i.name)}">${i.type === 'lost' ? 'I found this' : 'This is mine'}</button>`}
+</div></article>`;
+
+let rid;
+function respond(id, type, name) {
+  rid = id; $('#dt').textContent = type === 'lost' ? `You found "${name}"?` : `Is "${name}" yours?`;
+  $('#dp').textContent = type === 'lost' ? "We'll notify the owner right away with your contact details." : "We'll notify the finder with your contact details.";
+  $('#de').textContent = ''; $('#dc').value = ''; $('#dm').value = ''; $('#dlg').showModal();
+}
+$('#dgo').onclick = async () => {
+  try { await api(`/api/items/${rid}/respond`, { method: 'POST', body: { userId, contact: $('#dc').value, message: $('#dm').value } });
+    $('#dlg').close(); toast({ kind: 'found', title: 'Report sent', message: 'The owner has been notified and will contact you.' });
+  } catch (x) { $('#de').textContent = x.message; }
+};
+
+// ---- notifications ----
+function toast(n) {
+  const el = document.createElement('div'); el.className = 'toast ' + (n.kind || '');
+  el.innerHTML = `<b>${esc(n.title)}</b><span>${esc(n.message)}</span>${n.contact ? `<div class="c">Contact: ${esc(n.contact)}</div>` : ''}${n.note ? `<small>"${esc(n.note)}"</small>` : ''}<div class="actions" style="margin-top:8px"><button class="btn sm ghost">Dismiss</button></div>`;
+  el.querySelector('button').onclick = () => el.remove(); $('#toasts').append(el);
+  if (!n.contact) setTimeout(() => el.remove(), 5000);
+}
+let notes = [];
+function paintBell() {
+  const u = notes.filter(n => !n.read).length; $('#count').hidden = !u; $('#count').textContent = u;
+  $('#panel').innerHTML = notes.length ? notes.map(n => `<div class="n"><b>${esc(n.title)}</b><br>${esc(n.message)}${n.contact ? `<br><b>Contact: ${esc(n.contact)}</b>` : ''}${n.note ? `<br><i>"${esc(n.note)}"</i>` : ''}<br><small>${new Date(n.createdAt).toLocaleString()}</small></div>`).join('') : '<div class="empty">No notifications yet.</div>';
+}
+$('#bell').onclick = async () => {
+  $('#panel').hidden = !$('#panel').hidden;
+  if (!$('#panel').hidden) { await api('/api/notifications/read', { method: 'POST', body: { userId } }); notes.forEach(n => n.read = true); setTimeout(paintBell, 800); }
+};
+
+(async () => {
+  CATS = await api('/api/categories'); renderCats();
+  notes = await api('/api/notifications?userId=' + userId); paintBell();
+  new EventSource('/api/events?userId=' + userId).onmessage = e => { const n = JSON.parse(e.data); notes.unshift(n); paintBell(); toast(n); };
+  go(['lost', 'found', 'feed'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'lost');
+})();
+</script>
+</body>
+</html>
